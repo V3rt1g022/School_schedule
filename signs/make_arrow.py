@@ -1,8 +1,8 @@
 """Стрелка-указатель «Новая школа · Королёв» в SVG для УФ-печати.
 
 Готовый размер 600×150 мм, вылеты 3 мм, текст в кривых, контур реза отдельным слоем.
-Знак — крыша с пазлами из логотипа «Новой школы» (без надписи), над крупным названием,
-с белой обводкой и трубой, как в фирменной шапке расписания.
+Знак — крыша с пазлами из логотипа «Новой школы» (без надписи) слева во всю высоту доски,
+с белой обводкой и трубой, как в шапке расписания; справа название в три строки, кегль подбирается под место.
 
 Запуск: python3 make_arrow.py <шрифт RobotoCondensed-Black (.ttf/.woff)> <крыша .svg> <выход .svg>
 """
@@ -57,48 +57,83 @@ def ink_box(txt, size, track=0.0):
     run(txt, size, track, lambda k, cx: TransformPen(bp, (k, 0, 0, -k, cx, 0)))
     return bp.bounds                      # xmin, ymin (верх, < 0), xmax, ymax
 
-def text_d(txt, size, track, cx_mid, base):
-    b = ink_box(txt, size, track); x0 = cx_mid - (b[0] + b[2]) / 2
+def text_d(txt, size, track, x_left, base):
+    """Путь строки, выровненной по левому краю краски x_left."""
+    b = ink_box(txt, size, track); x0 = x_left - b[0]
     pen = SVGPathPen(gs)
     run(txt, size, track, lambda k, cx: TransformPen(pen, (k, 0, 0, -k, x0 + cx, base)))
     return pen.getCommands(), b
 
-# ---------- раскладка по вертикали ----------
-ROOF_W = 112.0                     # ширина крыши, мм (высота = половина: скаты под 45°)
-ROOF_H = ROOF_W / 2
-CAP1, CAP2 = 36.0, 17.5           # высота прописных: «НОВАЯ ШКОЛА», «КОРОЛЁВ»
-G1, G2 = 6.5, 7.5                 # зазоры: крыша → название, название → город
-TRACK2 = 0.14                     # разрядка «КОРОЛЁВ», доля кегля
-t1, t2 = 'НОВАЯ ШКОЛА', 'КОРОЛЁВ'
-s1, s2 = CAP1 / CAP, CAP2 / CAP
-b2 = ink_box(t2, s2, TRACK2 * s2)
-dots = -b2[1] - CAP2              # точки над Ё выступают над прописными
-total = ROOF_H + G1 + CAP1 + G2 + dots + CAP2
-roof_top = (H - total) / 2
-base1 = roof_top + ROOF_H + G1 + CAP1
-base2 = base1 + G2 + dots + CAP2
-CX = 268.0                        # ось композиции: середина поля до острия
-d1, b1 = text_d(t1, s1, 0.0, CX, base1)
-d2, _ = text_d(t2, s2, TRACK2 * s2, CX, base2)
+# ---------- знак слева: крыша с пазлами на всю высоту ----------
+FR = 6.0 + 0.8                    # внутренняя кромка белой рамки
+PAD = 4.5                         # зазор от рамки до белого силуэта
+Y0, Y1 = FR + PAD, H - FR - PAD   # силуэт занимает высоту от Y0 до Y1
+K_M = 12 * 1.4 / 520              # обводка m = K_M·полуширина (геометрия логотипа)
+ROOF_H = (Y1 - Y0) / (1 + K_M + K_M * math.sqrt(2))
+half = ROOF_H                     # скаты под 45°: полуширина = высоте
+u = half / 520.0
+m = K_M * half
+dm = m * math.sqrt(2)
+roof_top = Y0 + dm
+base_y = roof_top + ROOF_H
+ax = FR + PAD + dm + half         # левый угол силуэта у рамки
+ROOF_W = 2 * half
 
-# ---------- знак: крыша с пазлами ----------
 src = open(ROOF).read()
 rw_px, rh_px = map(float, re.search(r'width="(\d+)" height="(\d+)"', src).groups())
 paths = '\n'.join(re.findall(r'<path [^>]+/>', src))
 f = ROOF_W / rw_px
-ax, base_y, half = CX, roof_top + ROOF_H, ROOF_W / 2
-# геометрия логотипа в долях полуширины крыши (как в шапке расписания)
-u = half / 520.0
-m = 12 * u * 1.4                  # ширина белой обводки
-dm = m * math.sqrt(2)
 st = 53 / math.sqrt(2) * u        # толщина трубы = толщине ската
 chx, cht = ax + 249.5 * u, roof_top + 118 * u
 L, R = chx - st / 2, chx + st / 2
 yr = lambda x: roof_top + (x - ax)       # внешняя кромка правого ската
-
 white_roof = [(ax, roof_top - dm), (ax - half - dm, base_y + m), (ax + half + dm, base_y + m)]
 chim_out = [(L - m, cht - m), (R + m, cht - m), (R + m, yr(R + m)), (L - m, yr(L - m))]
 chim = [(L, cht), (R, cht), (R, yr(R) - dm), (L, yr(L) - dm)]
+
+# ---------- текст справа: три строки, кегль подбирается под место ----------
+LINES = [('НОВАЯ', '#ffffff', 0.0), ('ШКОЛА', '#ffffff', 0.0), ('КОРОЛЁВ', YELLOW, 0.10)]
+REL = [1.0, 1.0, 0.56]            # высота прописных относительно первой строки
+GAP = [0.20, 0.26]                # зазоры между строками, доля высоты прописной 1-й строки
+TX = ax + half + dm + 14.0        # левый край текста: правее силуэта
+SIDE = 10.0                       # отступ от рамки на острие
+
+def edge_x(y):
+    """Правая граница поля на высоте y: рамка острия минус отступ."""
+    yy = min(y, H - y)
+    return TIP + (W - TIP) * yy / (H / 2) - 6.0 * math.sqrt(2) - SIDE
+
+def layout(cap):
+    rows, y = [], None
+    tops = []
+    for i, (t, c, tr) in enumerate(LINES):
+        ci = cap * REL[i]; size = ci / CAP; b = ink_box(t, size, tr * size)
+        rows.append([t, c, size, tr * size, b, ci])
+    total = sum(-r[4][1] for r in rows) + cap * sum(GAP)
+    y = (H - total) / 2
+    for i, r in enumerate(rows):
+        y += -r[4][1]; r.append(y)          # базовая линия
+        if i < len(rows) - 1: y += cap * GAP[i]
+    return rows, total
+
+def fits(cap):
+    rows, total = layout(cap)
+    if total > (H - 2 * (FR + PAD)): return False
+    for t, c, size, tr, b, ci, base in rows:
+        w = b[2] - b[0]
+        if TX + w > min(edge_x(base + b[1]), edge_x(base)): return False
+    return True
+
+lo, hi = 10.0, 80.0
+for _ in range(40):
+    mid = (lo + hi) / 2
+    lo, hi = (mid, hi) if fits(mid) else (lo, mid)
+rows, total = layout(lo)
+texts = []
+for t, c, size, tr, b, ci, base in rows:
+    d, _ = text_d(t, size, tr, TX, base)
+    texts.append(f'<path id="text-{t}" d="{d}" fill="{c}"/>')
+CAP1 = lo
 
 svg = f'''<?xml version="1.0" encoding="UTF-8"?>
 <!-- Стрелка-указатель «Новая школа · Королёв». Готовый размер 600×150 мм, вылеты по 3 мм.
@@ -118,8 +153,7 @@ svg = f'''<?xml version="1.0" encoding="UTF-8"?>
       </g>
       <path id="chimney" d="{d_of(chim)}" fill="{ROOF_INK}"/>
     </g>
-    <path id="text-school" d="{d1}" fill="{WHITE}"/>
-    <path id="text-city" d="{d2}" fill="{YELLOW}"/>
+    {chr(10).join(texts)}
   </g>
   <g id="CutContour" inkscape:groupmode="layer" inkscape:label="CutContour">
     <path d="{d_of(arrow)}" fill="none" stroke="#ec008c" stroke-width="0.25"/>
@@ -127,5 +161,4 @@ svg = f'''<?xml version="1.0" encoding="UTF-8"?>
 </svg>
 '''
 open(OUT, 'w').write(svg)
-print(f'название: ширина {b1[2] - b1[0]:.0f} мм, от {CX - (b1[2] - b1[0]) / 2:.0f} до {CX + (b1[2] - b1[0]) / 2:.0f}; '
-      f'крыша сверху {roof_top:.1f} мм, низ города {base2:.1f} мм')
+print(f'крыша {ROOF_W:.0f}×{ROOF_H:.0f} мм; текст с {TX:.0f} мм, прописные {CAP1:.1f} мм, блок {total:.0f} мм')
