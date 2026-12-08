@@ -131,8 +131,9 @@ for _ in range(40):
     lo, hi = (mid, hi) if fits(mid) else (lo, mid)
 rows, total = layout(lo)
 texts = []
+W1 = rows[0][4][2] - rows[0][4][0]           # ширина первой строки: остальные центрируются под ней
 for t, c, size, tr, b, ci, base in rows:
-    d, _ = text_d(t, size, tr, TX, base)
+    d, _ = text_d(t, size, tr, TX + (W1 - (b[2] - b[0])) / 2, base)
     texts.append(f'<path id="text-{t}" d="{d}" fill="{c}"/>')
 CAP1 = lo
 
