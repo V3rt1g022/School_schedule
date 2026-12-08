@@ -58,8 +58,9 @@ h2{font:700 23pt/1.1 "Roboto Condensed",Arial,sans-serif;color:var(--navy);margi
 .subj header.dark{color:#2b2100}
 .subj header svg{width:13mm;height:13mm;flex:none}
 .subj h3{margin:0;font:700 17pt/1.05 "Roboto Condensed",Arial,sans-serif}
-.subj ul{margin:0;padding:6mm 6mm 5mm 11mm;font-size:15pt;line-height:1.42;flex:1;background:color-mix(in srgb,var(--c) 7%,#fff)}
-.subj li{margin-bottom:4mm}
+.subj ul{margin:0;padding:5mm 5.5mm 4mm 10.5mm;font-size:13.5pt;line-height:1.38;flex:1;background:color-mix(in srgb,var(--c) 7%,#fff)}
+.subj li{margin-bottom:2.6mm}
+.subj p.txt{margin:0;padding:5mm 5.5mm 4mm;font-size:13.5pt;line-height:1.38;flex:1;background:color-mix(in srgb,var(--c) 7%,#fff)}
 .subj li::marker{color:var(--c)}
 .foot{position:absolute;left:0;right:0;bottom:0;height:15mm;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:6mm;padding:0 14mm;font-size:12.5pt}
 .foot .r{color:var(--sky);text-align:right}
@@ -131,7 +132,7 @@ h2{font:700 23pt/1.1 "Roboto Condensed",Arial,sans-serif;color:var(--navy);margi
       <div class="three">
         <div class="subj" style="--c:var(--red)">
           <header><svg viewBox="0 0 52 52" aria-hidden="true"><rect x="2" y="2" width="48" height="48" rx="12" fill="#fff"/><text x="26" y="36" text-anchor="middle" font-family="Roboto Condensed,Arial" font-weight="800" font-size="27" fill="#e5262d">Аа</text></svg><h3 contenteditable="true" data-k="c1h">Чтение и грамотность</h3></header>
-          <ul contenteditable="true" data-k="c1"><li>познакомимся со звуками и буквами;</li><li>освоим звуко‑буквенный анализ и научимся определять место звука в слове;</li><li>выучим весь алфавит и начнём читать небольшие тексты.</li></ul>
+          <ul contenteditable="true" data-k="c1"><li>чтение от первых букв и слогов до небольших текстов;</li><li>освоим звуко‑буквенный анализ и научимся определять место звука в слове;</li><li>развиваем связную речь: от полных ответов до пересказов и составления рассказов по картинкам.</li></ul>
         </div>
         <div class="subj" style="--c:var(--blue)">
           <header><svg viewBox="0 0 52 52" aria-hidden="true"><rect x="2" y="2" width="48" height="48" rx="12" fill="#fff"/><text x="26" y="35" text-anchor="middle" font-family="Roboto Condensed,Arial" font-weight="800" font-size="22" fill="#1673b5">1+2</text></svg><h3 contenteditable="true" data-k="c2h">Математика</h3></header>
@@ -139,7 +140,7 @@ h2{font:700 23pt/1.1 "Roboto Condensed",Arial,sans-serif;color:var(--navy);margi
         </div>
         <div class="subj" style="--c:var(--green)">
           <header><svg viewBox="0 0 52 52" aria-hidden="true"><rect x="2" y="2" width="48" height="48" rx="12" fill="#fff"/><g transform="rotate(-40 26 26)"><rect x="9" y="21" width="28" height="10" rx="2" fill="#08a37f"/><rect x="37" y="21" width="5" height="10" rx="1.5" fill="#f15a22"/><path d="M9 21 L2 26 L9 31 Z" fill="#f8b712"/><path d="M4.6 24.1 L2 26 L4.6 27.9 Z" fill="#1d2a3f"/></g></svg><h3 contenteditable="true" data-k="c3h">Подготовка к письму</h3></header>
-          <ul contenteditable="true" data-k="c3"><li>начнём с первых букв и постепенно перейдём к связным текстам — научимся писать печатными буквами.</li></ul>
+          <p class="txt" contenteditable="true" data-k="c3">Пройдём путь от первых печатных букв до первых сочинений: поможем ребёнку обрести уверенность и полюбить писать.</p>
         </div>
       </div>
     </section>
@@ -158,7 +159,7 @@ h2{font:700 23pt/1.1 "Roboto Condensed",Arial,sans-serif;color:var(--navy);margi
 
 <script>
 {
-const KEY='poster-podgotovka-a3-v1',NAVY='#163b6d',INK='#294874';
+const KEY='poster-podgotovka-a3-v2',NAVY='#163b6d',INK='#294874';
 const sheet=document.getElementById('sheet'),fit=document.getElementById('fit'),st=document.getElementById('st');
 const eds=[...document.querySelectorAll('[data-k]')];
 const orig={};eds.forEach(e=>orig[e.dataset.k]=e.innerHTML);
