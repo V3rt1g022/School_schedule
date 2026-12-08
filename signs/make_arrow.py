@@ -11,6 +11,7 @@ from fontTools.ttLib import TTFont
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.boundsPen import BoundsPen
 from fontTools.pens.transformPen import TransformPen
+from fontTools.pens.recordingPen import DecomposingRecordingPen
 
 FONT, ROOF, OUT = sys.argv[1:4]
 
@@ -130,10 +131,52 @@ for _ in range(40):
     mid = (lo + hi) / 2
     lo, hi = (mid, hi) if fits(mid) else (lo, mid)
 rows, total = layout(lo)
+# ---------- положение по горизонтали: равные зазоры ----------
+# зазор слева — от буквы «Н» до белого силуэта крыши (скат и труба),
+# зазор справа — от последней «А» до белой рамки на острие; меряем по контуру букв.
+def glyph_pts(txt, size, track, idx, x_left, base):
+    """Точки контура idx-й буквы строки (с контрольными — с запасом)."""
+    b = ink_box(txt, size, track); x0 = x_left - b[0]
+    k, cx, n = size / upm, 0.0, 0
+    for ch in txt:
+        if ch == ' ':
+            cx += 0.24 * size + track; continue
+        g = cmap[ord(ch)]
+        if n == idx:
+            rp = DecomposingRecordingPen(gs); gs[g].draw(rp)
+            return [(x0 + cx + px * k, base - py * k) for _, pts in rp.value for px, py in pts]
+        cx += gs[g].width * k + track; n += 1
+
+def sil_right(y):
+    """Правая граница белого силуэта знака на высоте y."""
+    x = ax + (y - (roof_top - dm)) if roof_top - dm <= y <= base_y + m else -1e9
+    if cht - m <= y <= yr(R + m): x = max(x, R + m)
+    return x
+
+FRAME_IN = offset_poly(arrow, -(6.0 + 0.8))  # внутренняя кромка белой рамки
+def frame_right(y):
+    xs = []
+    for i in range(len(FRAME_IN)):
+        (x1, y1), (x2, y2) = FRAME_IN[i], FRAME_IN[(i + 1) % len(FRAME_IN)]
+        if min(y1, y2) <= y <= max(y1, y2) and y1 != y2 and max(x1, x2) > W / 2:
+            xs.append(x1 + (x2 - x1) * (y - y1) / (y2 - y1))
+    return max(xs)
+
+t0, _, size0, tr0, b0, _, base0 = rows[0]
+n_last = len(t0.replace(' ', '')) - 1
+def gaps(x_left):
+    gl = min(x - sil_right(y) for x, y in glyph_pts(t0, size0, tr0, 0, x_left, base0))
+    gr = min(frame_right(y) - x for x, y in glyph_pts(t0, size0, tr0, n_last, x_left, base0))
+    return gl, gr
+gl, gr = gaps(TX)
+X1 = TX + (gr - gl) / 2                  # сдвиг, после которого зазоры равны
+GAP_L, GAP_R = gaps(X1)
+BOX_R = ax + half + dm                   # правый край габаритной рамки знака
+
 texts = []
-W1 = rows[0][4][2] - rows[0][4][0]           # ширина первой строки: остальные центрируются под ней
+W1 = b0[2] - b0[0]                       # ширина первой строки: остальные центрируются под ней
 for t, c, size, tr, b, ci, base in rows:
-    d, _ = text_d(t, size, tr, TX + (W1 - (b[2] - b[0])) / 2, base)
+    d, _ = text_d(t, size, tr, X1 + (W1 - (b[2] - b[0])) / 2, base)
     texts.append(f'<path id="text-{t}" d="{d}" fill="{c}"/>')
 CAP1 = lo
 
@@ -163,4 +206,4 @@ svg = f'''<?xml version="1.0" encoding="UTF-8"?>
 </svg>
 '''
 open(OUT, 'w').write(svg)
-print(f'крыша {ROOF_W:.0f}×{ROOF_H:.0f} мм; текст с {TX:.0f} мм, прописные {CAP1:.1f} мм, блок {total:.0f} мм')
+print(f'крыша {ROOF_W:.0f}×{ROOF_H:.0f} мм; прописные {CAP1:.1f} мм; текст с {X1:.1f} мм, габарит знака до {BOX_R:.1f} мм (заход {BOX_R - X1:.1f} мм); зазоры {GAP_L:.1f} / {GAP_R:.1f} мм')
